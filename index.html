@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TORRES Studio Mix — Clonador Vocal & Mezclador MP3</title>
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --panel: #161a23;
+      --border: #262c3a;
+      --accent: #00e5ff;
+      --accent-2: #7c4dff;
+      --danger: #ff4081;
+      --success: #00e676;
+      --text: #e8ecf4;
+      --muted: #8a94a6;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--panel);
+      padding: 16px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .badge {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #1f2533;
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(0, 229, 255, 0.05);
+      color: var(--text);
+    }
+    canvas {
+      width: 100%;
+      height: 64px;
+      background: #0a0c10;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      background: #232938;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: 0.15s;
+    }
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #2b3346;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #090b10;
+      border: none;
+    }
+    .btn-danger {
+      background: rgba(255, 64, 129, 0.15);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .btn-success {
+      background: rgba(0, 230, 118, 0.15);
+      border-color: var(--success);
+      color: var(--success);
+    }
+    .status-bar {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: #10131a;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .master-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .shortcuts {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>TORRES STUDIO MIX</h1>
+      <span style="font-size: 0.8rem; color: var(--muted);">Clonador Vocal RVC • Mezclador MP3 • Grabación Limpia 48 kHz</span>
+    </div>
+    <div class="btn-group">
+      <button id="btnMicPerm">🎙️ Permiso Micrófono</button>
+      <button id="btnFolderPerm">📁 Carpeta Dispositivo</button>
+    </div>
+  </header>
+
+  <div class="status-bar" id="statusBar">
+    Estado: Listo. Concede permisos de micrófono o carpeta si deseas guardar directo en <strong>Torres_Studio_Audios</strong>.
+  </div>
+
+  <!-- SECCIÓN GRABADORA Y MUESTRA VOCAL RVC -->
+  <div class="card">
+    <h2>
+      <span>1. Captura Vocal & Muestra RVC (WAV 48 kHz)</span>
+      <span class="badge" id="recTimer">00:00</span>
+    </h2>
+    <div class="btn-group">
+      <button id="btnRecStart" class="btn-danger">⏺ Grabar Voz</button>
+      <button id="btnRecStop" disabled>⏹ Detener</button>
+      <button id="btnSendToVocal" disabled>⬆️ Usar en Canal de Voz</button>
+      <button id="btnSaveWav48" class="btn-success" disabled>💾 Exportar WAV 48kHz (Dataset)</button>
+    </div>
+    <canvas id="micCanvas"></canvas>
+  </div>
+
+  <!-- CANALES DE MEZCLA -->
+  <div class="grid">
+    <!-- CANAL A: VOZ -->
+    <div class="card">
+      <h2>
+        <span>2. Canal Voz / RVC / WhatsApp</span>
+        <span class="badge" id="vocalName">Sin archivo</span>
+      </h2>
+      <div class="dropzone" id="dropVocal">
+        Arrastra aquí tu voz (.mp3, .wav, .ogg, .webm) o haz clic para seleccionar
+        <input type="file" id="fileVocal" accept="audio/*" hidden />
+      </div>
+      <canvas id="canvasVocal"></canvas>
+      <div class="controls">
+        <div class="control-row">
+          <span>Volumen Voz:</span>
+          <input type="range" id="volVocal" min="0" max="2" step="0.01" value="1" />
+          <span id="valVolVocal">100%</span>
+        </div>
+        <div class="control-row">
+          <span>Tono / Pitch:</span>
+          <input type="range" id="pitchVocal" min="0.75" max="1.25" step="0.01" value="1" />
+          <span id="valPitchVocal">1.00x</span>
+        </div>
+        <div class="control-row">
+          <span>Reverb Sala:</span>
+          <input type="range" id="reverbVocal" min="0" max="1" step="0.05" value="0.15" />
+          <span id="valReverbVocal">15%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CANAL B: PISTA / GUITARRA -->
+    <div class="card">
+      <h2>
+        <span>3. Pista Instrumental / Guitarra</span>
+        <span class="badge" id="instName">Sin archivo</span>
+      </h2>
+      <div class="dropzone" id="dropInst">
+        Arrastra aquí la pista instrumental (.mp3, .wav) o haz clic para seleccionar
+        <input type="file" id="fileInst" accept="audio/*" hidden />
+      </div>
+      <canvas id="canvasInst"></canvas>
+      <div class="controls">
+        <div class="control-row">
+          <span>Volumen Pista:</span>
+          <input type="range" id="volInst" min="0" max="2" step="0.01" value="0.85" />
+          <span id="valVolInst">85%</span>
+        </div>
+        <div class="control-row">
+          <span>Velocidad / Tono:</span>
+          <input type="range" id="pitchInst" min="0.75" max="1.25" step="0.01" value="1" />
+          <span id="valPitchInst">1.00x</span>
+        </div>
+        <div class="control-row">
+          <span>Sincronía Voz (seg):</span>
+          <input type="range" id="offsetVocal" min="-5" max="5" step="0.05" value="0" />
+          <span id="valOffsetVocal">0.00s</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPRODUCTOR MAESTRO Y EXPORTACIÓN -->
+  <div class="master-bar">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <strong>4. Reproductor Maestro & Exportación Final</strong>
+      <span class="shortcuts">Atajos: [Espacio] Reproducir/Pausar • [R] Reiniciar</span>
+    </div>
+    <div class="btn-group">
+      <button id="btnPlayMix" class="btn-primary">▶️ Reproducir Mezcla en Vivo</button>
+      <button id="btnStopMix">⏹ Detener</button>
+      <button id="btnRenderMix" class="btn-success">🎚️ Renderizar y Descargar Mezcla (.WAV)</button>
+      <button id="btnSaveToFolder" disabled>📂 Guardar en Carpeta Dispositivo</button>
+    </div>
+    <audio id="finalPlayer" controls style="width:100%; display:none;"></audio>
+  </div>
+</div>
+
+<script>
+  const statusBar = document.getElementById('statusBar');
+  const setStatus = (msg) => statusBar.innerHTML = `<strong>Estado:</strong> ${msg}`;
+
+  let audioCtx = null;
+  let vocalBuffer = null;
+  let instBuffer = null;
+  let recordedBlob = null;
+  let finalMixBlob = null;
+  let dirHandle = null;
+
+  let activeSources = [];
+  let isPlaying = false;
+
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let micStream = null;
+  let recInterval = null;
+  let recSeconds = 0;
+
+  function initAudioContext() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  document.getElementById('btnMicPerm').addEventListener('click', async () => {
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: true,
+          autoGainControl: false,
+          sampleRate: 48000
+        }
+      });
+      setStatus('Permiso de micrófono concedido correctamente (48 kHz listo).');
+    } catch (err) {
+      setStatus('Error al acceder al micrófono: ' + err.message);
+    }
+  });
+
+  document.getElementById('btnFolderPerm').addEventListener('click', async () => {
+    if (!window.showDirectoryPicker) {
+      setStatus('Tu navegador no soporta carpetas directas. Usa los botones de descarga normal para guardar en tu dispositivo o subir a Drive.');
+      return;
+    }
+    try {
+      const rootHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      dirHandle = await rootHandle.getDirectoryHandle('Torres_Studio_Audios', { create: true });
+      document.getElementById('btnSaveToFolder').disabled = false;
+      setStatus('Carpeta <strong>Torres_Studio_Audios</strong> vinculada con éxito.');
+    } catch (err) {
+      setStatus('Selección de carpeta cancelada.');
+    }
+  });
+
+  document.getElementById('btnRecStart').addEventListener('click', async () => {
+    try {
+      if (!micStream) {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+      audioChunks = [];
+      mediaRecorder = new MediaRecorder(micStream);
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+      mediaRecorder.onstop = async () => {
+        recordedBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        document.getElementById('btnSendToVocal').disabled = false;
+        document.getElementById('btnSaveWav48').disabled = false;
+        setStatus('Grabación finalizada. Puedes enviarla al Canal de Voz o exportarla en WAV 48 kHz.');
+      };
+      mediaRecorder.start();
+      recSeconds = 0;
+      document.getElementById('recTimer').textContent = '00:00';
+      recInterval = setInterval(() => {
+        recSeconds++;
+        const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+        const s = String(recSeconds % 60).padStart(2, '0');
+        document.getElementById('recTimer').textContent = `${m}:${s}`;
+      }, 1000);
+
+      document.getElementById('btnRecStart').disabled = true;
+      document.getElementById('btnRecStop').disabled = false;
+      visualizeMic(micStream);
+      setStatus('Grabando voz... Mantén el micrófono a unos 15 cm.');
+    } catch (err) {
+      setStatus('No se pudo iniciar la grabación: ' + err.message);
+    }
+  });
+
+  document.getElementById('btnRecStop').addEventListener('click', () => {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+      clearInterval(recInterval);
+      document.getElementById('btnRecStart').disabled = false;
+      document.getElementById('btnRecStop').disabled = true;
+    }
+  });
+
+  function visualizeMic(stream) {
+    initAudioContext();
+    const src = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const canvas = document.getElementById('micCanvas');
+    const ctx = canvas.getContext('2d');
+    const data = new Uint8Array(analyser.frequencyBinCount);
+
+    function draw() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        requestAnimationFrame(draw);
+      }
+      analyser.getByteFrequencyData(data);
+      ctx.fillStyle = '#0a0c10';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const barWidth = (canvas.width / data.length) * 2;
+      let x = 0;
+      for (let i = 0; i < data.length; i++) {
+        const h = (data[i] / 255) * canvas.height;
+        ctx.fillStyle = '#00e5ff';
+        ctx.fillRect(x, canvas.height - h, barWidth - 1, h);
+        x += barWidth;
+      }
+    }
+    draw();
+  }
+
+  document.getElementById('btnSendToVocal').addEventListener('click', async () => {
+    if (!recordedBlob) return;
+    initAudioContext();
+    const arrayBuffer = await recordedBlob.arrayBuffer();
+    vocalBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+    document.getElementById('vocalName').textContent = 'Grabación_Voz.wav';
+    drawWaveform(vocalBuffer, 'canvasVocal', '#00e5ff');
+    setStatus('Grabación cargada en el Canal de Voz.');
+  });
+
+  document.getElementById('btnSaveWav48').addEventListener('click', async () => {
+    if (!recordedBlob) return;
+    initAudioContext();
+    const arrayBuffer = await recordedBlob.arrayBuffer();
+    const decoded = await audioCtx.decodeAudioData(arrayBuffer);
+    const wavBlob = audioBufferToWav(decoded, 48000);
+    downloadBlob(wavBlob, `Torres_Muestra_RVC_48kHz_${Date.now()}.wav`);
+    setStatus('Archivo WAV 48 kHz descargado. Súbelo a /content/drive/MyDrive/dataset.');
+  });
+
+  function setupDropzone(dropId, inputId, isVocal) {
+    const drop = document.getElementById(dropId);
+    const input = document.getElementById(inputId);
+
+    drop.addEventListener('click', () => input.click());
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+    drop.addEventListener('drop', e => {
+      e.preventDefault();
+      drop.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleAudioFile(e.dataTransfer.files[0], isVocal);
+    });
+    input.addEventListener('change', e => {
+      if (e.target.files.length) handleAudioFile(e.target.files[0], isVocal);
+    });
+  }
+
+  async function handleAudioFile(file, isVocal) {
+    initAudioContext();
+    setStatus(`Cargando ${file.name}...`);
+    const arrayBuffer = await file.arrayBuffer();
+    const decoded = await audioCtx.decodeAudioData(arrayBuffer);
+    if (isVocal) {
+      vocalBuffer = decoded;
+      document.getElementById('vocalName').textContent = file.name;
+      drawWaveform(decoded, 'canvasVocal', '#00e5ff');
+    } else {
+      instBuffer = decoded;
+      document.getElementById('instName').textContent = file.name;
+      drawWaveform(decoded, 'canvasInst', '#7c4dff');
+    }
+    setStatus(`Archivo <strong>${file.name}</strong> listo.`);
+  }
+
+  setupDropzone('dropVocal', 'fileVocal', true);
+  setupDropzone('dropInst', 'fileInst', false);
+
+  function drawWaveform(buffer, canvasId, color) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext('2d');
+    const data = buffer.getChannelData(0);
+    const step = Math.ceil(data.length / canvas.width);
+    const amp = canvas.height / 2;
+
+    ctx.fillStyle = '#0a0c10';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = color;
+
+    for (let i = 0; i < canvas.width; i++) {
+      let min = 1.0, max = -1.0;
+      for (let j = 0; j < step; j++) {
+        const datum = data[(i * step) + j];
+        if (datum < min) min = datum;
+        if (datum > max) max = datum;
+      }
+      ctx.fillRect(i, (1 + min) * amp, 1, Math.max(1, (max - min) * amp));
+    }
+  }
+
+  const bindSlider = (id, labelId, suffix, mult = 1) => {
+    const el = document.getElementById(id);
+    const lbl = document.getElementById(labelId);
+    el.addEventListener('input', () => {
+      lbl.textContent = (parseFloat(el.value) * mult).toFixed(mult === 100 ? 0 : 2) + suffix;
+    });
+  };
+  bindSlider('volVocal', 'valVolVocal', '%', 100);
+  bindSlider('pitchVocal', 'valPitchVocal', 'x', 1);
+  bindSlider('reverbVocal', 'valReverbVocal', '%', 100);
+  bindSlider('volInst', 'valVolInst', '%', 100);
+  bindSlider('pitchInst', 'valPitchInst', 'x', 1);
+  bindSlider('offsetVocal', 'valOffsetVocal', 's', 1);
+
+  function createReverbBuffer(ctx, duration = 1.5, decay = 2.5) {
+    const length = ctx.sampleRate * duration;
+    const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const ch = impulse.getChannelData(c);
+      for (let i = 0; i < length; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+      }
+    }
+    return impulse;
+  }
+
+  function stopLiveMix() {
+    activeSources.forEach(src => { try { src.stop(); } catch (e) {} });
+    activeSources = [];
+    isPlaying = false;
+  }
+
+  function playLiveMix() {
+    if (!vocalBuffer && !instBuffer) {
+      setStatus('Carga al menos una pista de voz o instrumental para reproducir.');
+      return;
+    }
+    initAudioContext();
+    stopLiveMix();
+
+    const now = audioCtx.currentTime;
+    const offset = parseFloat(document.getElementById('offsetVocal').value);
+
+    if (vocalBuffer) {
+      const vSrc = audioCtx.createBufferSource();
+      vSrc.buffer = vocalBuffer;
+      vSrc.playbackRate.value = parseFloat(document.getElementById('pitchVocal').value);
+
+      const vGain = audioCtx.createGain();
+      vGain.gain.value = parseFloat(document.getElementById('volVocal').value);
+
+      const revMix = parseFloat(document.getElementById('reverbVocal').value);
+      const convolver = audioCtx.createConvolver();
+      convolver.buffer = createReverbBuffer(audioCtx);
+      const revGain = audioCtx.createGain();
+      revGain.gain.value = revMix;
+
+      vSrc.connect(vGain);
+      vGain.connect(audioCtx.destination);
+      vGain.connect(convolver);
+      convolver.connect(revGain);
+      revGain.connect(audioCtx.destination);
+
+      const startAt = offset >= 0 ? now + offset : now;
+      const startOffset = offset < 0 ? Math.abs(offset) : 0;
+      vSrc.start(startAt, startOffset);
+      activeSources.push(vSrc);
+    }
+
+    if (instBuffer) {
+      const iSrc = audioCtx.createBufferSource();
+      iSrc.buffer = instBuffer;
+      iSrc.playbackRate.value = parseFloat(document.getElementById('pitchInst').value);
+
+      const iGain = audioCtx.createGain();
+      iGain.gain.value = parseFloat(document.getElementById('volInst').value);
+
+      iSrc.connect(iGain);
+      iGain.connect(audioCtx.destination);
+      iSrc.start(now);
+      activeSources.push(iSrc);
+    }
+
+    isPlaying = true;
+    setStatus('Reproduciendo mezcla en tiempo real...');
+  }
+
+  document.getElementById('btnPlayMix').addEventListener('click', playLiveMix);
+  document.getElementById('btnStopMix').addEventListener('click', () => {
+    stopLiveMix();
+    setStatus('Reproducción detenida.');
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target.tagName !== 'BUTTON') {
+      e.preventDefault();
+      isPlaying ? stopLiveMix() : playLiveMix();
+    } else if (e.code === 'KeyR' && e.target.tagName !== 'INPUT') {
+      playLiveMix();
+    }
+  });
+
+  document.getElementById('btnRenderMix').addEventListener('click', async () => {
+    if (!vocalBuffer && !instBuffer) {
+      setStatus('Carga pistas antes de renderizar la mezcla.');
+      return;
+    }
+    setStatus('Renderizando mezcla maestra en alta calidad...');
+
+    const vDur = vocalBuffer ? vocalBuffer.duration / parseFloat(document.getElementById('pitchVocal').value) + Math.max(0, parseFloat(document.getElementById('offsetVocal').value)) : 0;
+    const iDur = instBuffer ? instBuffer.duration / parseFloat(document.getElementById('pitchInst').value) : 0;
+    const totalDur = Math.max(vDur, iDur) + 1.5;
+
+    const offlineCtx = new OfflineAudioContext(2, Math.ceil(totalDur * 48000), 48000);
+    const offset = parseFloat(document.getElementById('offsetVocal').value);
+
+    if (vocalBuffer) {
+      const vSrc = offlineCtx.createBufferSource();
+      vSrc.buffer = vocalBuffer;
+      vSrc.playbackRate.value = parseFloat(document.getElementById('pitchVocal').value);
+
+      const vGain = offlineCtx.createGain();
+      vGain.gain.value = parseFloat(document.getElementById('volVocal').value);
+
+      const revMix = parseFloat(document.getElementById('reverbVocal').value);
+      const convolver = offlineCtx.createConvolver();
+      convolver.buffer = createReverbBuffer(offlineCtx);
+      const revGain = offlineCtx.createGain();
+      revGain.gain.value = revMix;
+
+      vSrc.connect(vGain);
+      vGain.connect(offlineCtx.destination);
+      vGain.connect(convolver);
+      convolver.connect(revGain);
+      revGain.connect(offlineCtx.destination);
+
+      const startAt = offset >= 0 ? offset : 0;
+      const startOffset = offset < 0 ? Math.abs(offset) : 0;
+      vSrc.start(startAt, startOffset);
+    }
+
+    if (instBuffer) {
+      const iSrc = offlineCtx.createBufferSource();
+      iSrc.buffer = instBuffer;
+      iSrc.playbackRate.value = parseFloat(document.getElementById('pitchInst').value);
+
+      const iGain = offlineCtx.createGain();
+      iGain.gain.value = parseFloat(document.getElementById('volInst').value);
+
+      iSrc.connect(iGain);
+      iGain.connect(offlineCtx.destination);
+      iSrc.start(0);
+    }
+
+    const renderedBuffer = await offlineCtx.startRendering();
+    finalMixBlob = audioBufferToWav(renderedBuffer, 48000);
+
+    const url = URL.createObjectURL(finalMixBlob);
+    const player = document.getElementById('finalPlayer');
+    player.src = url;
+    player.style.display = 'block';
+
+    downloadBlob(finalMixBlob, `Torres_Studio_Mix_${Date.now()}.wav`);
+    setStatus('Mezcla renderizada y descargada con éxito.');
+  });
+
+  document.getElementById('btnSaveToFolder').addEventListener('click', async () => {
+    if (!dirHandle || !finalMixBlob) {
+      setStatus('Primero renderiza la mezcla y asegúrate de tener vinculada la carpeta Torres_Studio_Audios.');
+      return;
+    }
+    try {
+      const fileHandle = await dirHandle.getFileHandle(`Torres_Mix_${Date.now()}.wav`, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(finalMixBlob);
+      await writable.close();
+      setStatus('Guardado directamente en tu carpeta <strong>Torres_Studio_Audios</strong>.');
+    } catch (err) {
+      setStatus('Error al escribir en carpeta: ' + err.message);
+    }
+  });
+
+  function downloadBlob(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+  }
+
+  function audioBufferToWav(buffer, targetSampleRate) {
+    const numChannels = buffer.numberOfChannels;
+    const length = buffer.length * numChannels * 2 + 44;
+    const out = new ArrayBuffer(length);
+    const view = new DataView(out);
+    const channels = [];
+    let pos = 0;
+
+    const writeString = (s) => { for (let i = 0; i < s.length; i++) view.setUint8(pos++, s.charCodeAt(i)); };
+    writeString('RIFF');
+    view.setUint32(pos, length - 8, true); pos += 4;
+    writeString('WAVE');
+    writeString('fmt ');
+    view.setUint32(pos, 16, true); pos += 4;
+    view.setUint16(pos, 1, true); pos += 2;
+    view.setUint16(pos, numChannels, true); pos += 2;
+    view.setUint32(pos, targetSampleRate, true); pos += 4;
+    view.setUint32(pos, targetSampleRate * 2 * numChannels, true); pos += 4;
+    view.setUint16(pos, numChannels * 2, true); pos += 2;
+    view.setUint16(pos, 16, true); pos += 2;
+    writeString('data');
+    view.setUint32(pos, length - pos - 4, true); pos += 4;
+
+    for (let i = 0; i < numChannels; i++) channels.push(buffer.getChannelData(i));
+
+    let offset = 0;
+    while (pos < length) {
+      for (let i = 0; i < numChannels; i++) {
+        let sample = Math.max(-1, Math.min(1, channels[i][offset]));
+        sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+        view.setInt16(pos, sample, true);
+        pos += 2;
+      }
+      offset++;
+    }
+    return new Blob([out], { type: 'audio/wav' });
+  }
+</script>
+</body>
+</html>

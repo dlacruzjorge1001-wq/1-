@@ -1,0 +1,18 @@
+{
+  "name": "TORRES Studio Mix",
+  "short_name": "TorresMix",
+  "description": "Clonador Vocal RVC, Mezclador MP3 y Grabación Limpia 48 kHz",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d0f14",
+  "theme_color": "#00e5ff",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%230d0f14'/><circle cx='256' cy='256' r='190' fill='none' stroke='%2300e5ff' stroke-width='24'/><rect x='176' y='180' width='24' height='152' rx='12' fill='%2300e5ff'/><rect x='220' y='130' width='24' height='252' rx='12' fill='%237c4dff'/><rect x='264' y='160' width='24' height='192' rx='12' fill='%2300e5ff'/><rect x='308' y='200' width='24' height='112' rx='12' fill='%237c4dff'/></svg>",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
